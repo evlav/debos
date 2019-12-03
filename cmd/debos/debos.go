@@ -128,11 +128,10 @@ func main() {
 		"no_proxy",
 	}
 
+	var exitcode int = 1
 	// Allow to run all deferred calls prior to os.Exit()
 	defer func(context debos.DebosContext) {
-		if context.State == debos.Failed {
-			os.Exit(1)
-		}
+		os.Exit(exitcode)
 	}(context)
 
 	parser := flags.NewParser(&options, flags.Default)
@@ -143,11 +142,11 @@ func main() {
 	if err != nil {
 		flagsErr, ok := err.(*flags.Error)
 		if ok && flagsErr.Type == flags.ErrHelp {
-			return
+			exitcode = 0
 		} else {
 			context.State = debos.Failed
-			return
 		}
+		return
 	}
 
 	if options.Version {
@@ -157,13 +156,11 @@ func main() {
 
 	if len(args) != 1 {
 		log.Println("No recipe given!")
-		context.State = debos.Failed
 		return
 	}
 
 	if options.DisableFakeMachine && options.Backend != "auto" {
 		log.Println("--disable-fakemachine and --fakemachine-backend are mutually exclusive")
-		context.State = debos.Failed
 		return
 	}
 
@@ -186,12 +183,10 @@ func main() {
 	r := actions.Recipe{}
 	if _, err := os.Stat(file); os.IsNotExist(err) {
 		log.Println(err)
-		context.State = debos.Failed
 		return
 	}
 	if err := r.Parse(file, options.PrintRecipe, options.Verbose, options.TemplateVars); err != nil {
 		log.Println(err)
-		context.State = debos.Failed
 		return
 	}
 
@@ -215,7 +210,6 @@ func main() {
 			if options.Backend == "auto" {
 				runInFakeMachine = false
 			} else {
-				context.State = debos.Failed
 				return
 			}
 		}
@@ -287,6 +281,7 @@ func main() {
 
 	if options.DryRun {
 		log.Printf("==== Recipe done (Dry run) ====")
+		exitcode = 0
 		return
 	}
 
@@ -300,7 +295,6 @@ func main() {
 		memsize, err := units.RAMInBytes(options.Memory)
 		if err != nil {
 			log.Printf("Couldn't parse memory size: %v\n", err)
-			context.State = debos.Failed
 			return
 		}
 
@@ -321,7 +315,6 @@ func main() {
 			size, err := units.FromHumanSize(options.ScratchSize)
 			if err != nil {
 				log.Printf("Couldn't parse scratch size: %v\n", err)
-				context.State = debos.Failed
 				return
 			}
 
@@ -375,15 +368,15 @@ func main() {
 
 		// Silence extra output from fakemachine unless the --verbose flag was passed.
 		m.SetQuiet(!options.Verbose)
-
-		exitcode, err := m.RunInMachineWithArgs(args)
+		
+		var status int
+		status, err = m.RunInMachineWithArgs(args)
 		if err != nil {
 			log.Printf("Couldn't start fakemachine: %v\n", err)
-			context.State = debos.Failed
 			return
 		}
 
-		if exitcode != 0 {
+		if status != 0 {
 			log.Printf("fakemachine failed with non-zero exitcode: %d\n", exitcode)
 			context.State = debos.Failed
 			return
@@ -397,6 +390,7 @@ func main() {
 		}
 
 		log.Printf("==== Recipe done ====")
+		exitcode = 0
 		return
 	}
 
@@ -417,7 +411,6 @@ func main() {
 		err = os.Mkdir(context.Rootdir, 0755)
 		if err != nil && os.IsNotExist(err) {
 			log.Printf("Couldn't create rootdir: %v\n", err)
-			context.State = debos.Failed
 			return
 		}
 	}
@@ -435,4 +428,11 @@ func main() {
 		}
 		log.Printf("==== Recipe done ====")
 	}
+
+	// We reach this point when we have had no errors, and are not
+	// responsible for spawning a fakemachine to run the
+	// recipe. This is true both when this instance of debos is
+	// itself running in a fakemachine, and when no fakemachine is
+	// being used at all.
+	exitcode = 0
 }
