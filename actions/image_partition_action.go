@@ -138,7 +138,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/docker/go-units"
-	"github.com/go-debos/fakemachine"
+	"gitlab.collabora.com/archlinux/fakemachine"
 	"gopkg.in/freddierice/go-losetup.v1"
 	"log"
 	"os"

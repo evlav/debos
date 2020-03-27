@@ -11,7 +11,7 @@ import (
 	"github.com/docker/go-units"
 	"github.com/go-debos/debos"
 	"github.com/go-debos/debos/actions"
-	"github.com/go-debos/fakemachine"
+	"gitlab.collabora.com/archlinux/fakemachine"
 	"github.com/jessevdk/go-flags"
 )
 

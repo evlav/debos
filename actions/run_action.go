@@ -43,7 +43,7 @@ package actions
 
 import (
 	"errors"
-	"github.com/go-debos/fakemachine"
+	"gitlab.collabora.com/archlinux/fakemachine"
 	"path"
 	"strings"
 

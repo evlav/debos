@@ -149,4 +149,4 @@ fakemachine, there are two known sources of issues:
 * In case you are running applications and/or scripts inside fakemachine you may need to check which are the proxy environment variables they use. Different apps are known to use different environment variable names and different case for environment variable names.
 
 ## See also
-fakemachine at https://github.com/go-debos/fakemachine
+fakemachine at https://gitlab.collabora.com/archlinux/fakemachine
