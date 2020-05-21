@@ -2,7 +2,7 @@ package debos_test
 
 import (
 	_ "fmt"
-	"github.com/go-debos/debos"
+	"gitlab.collabora.com/archlinux/debos"
 	"github.com/stretchr/testify/assert"
 	_ "reflect"
 	_ "strings"

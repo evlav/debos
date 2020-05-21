@@ -33,7 +33,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"github.com/go-debos/debos"
+	"gitlab.collabora.com/archlinux/debos"
 	"gitlab.collabora.com/archlinux/fakemachine"
 )
 

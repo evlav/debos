@@ -1,8 +1,8 @@
 package actions_test
 
 import (
-	"github.com/go-debos/debos"
-	"github.com/go-debos/debos/actions"
+	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.collabora.com/archlinux/debos/actions"
 	"github.com/stretchr/testify/assert"
 	"io/ioutil"
 	"os"

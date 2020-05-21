@@ -34,7 +34,7 @@ package actions
 
 import (
 	"fmt"
-	"github.com/go-debos/debos"
+	"gitlab.collabora.com/archlinux/debos"
 )
 
 type UnpackAction struct {
