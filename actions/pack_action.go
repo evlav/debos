@@ -12,7 +12,10 @@ Mandatory properties:
 
 - file -- name of the output tarball, relative to the artifact directory.
 
-- compression -- compression type to use. Only 'gz' is supported at the moment.
+Optional properties:
+
+- compression -- compression type to use. Currently only 'gz', 'bzip2' and 'xz'
+compression types are supported. No compression will be performed if unset.
 
 */
 package actions
@@ -34,8 +37,19 @@ func (pf *PackAction) Run(context *debos.DebosContext) error {
 	pf.LogStart()
 	outfile := path.Join(context.Artifactdir, pf.File)
 
+	var tarOpt = "cf"
+	tarOpts := map[string]string{
+		"gz":    "z",
+		"bzip2": "j",
+		"xz":    "J",
+	}
+
+	if tarOptCompression := tarOpts[pf.Compression]; len(tarOptCompression) > 0 {
+		tarOpt += tarOptCompression
+	}
+
 	log.Printf("Compressing to %s\n", outfile)
-	return debos.Command{}.Run("Packing", "tar", "czf", outfile,
+	return debos.Command{}.Run("Packing", "tar", tarOpt, outfile,
 		"--xattrs", "--xattrs-include=*.*",
 		"-C", context.Rootdir, ".")
 }
