@@ -107,7 +107,7 @@ func (y *YamlAction) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	case "pacstrap":
 		y.Action = &PacstrapAction{}
 	case "pack":
-		y.Action = &PackAction{}
+		y.Action = NewPackAction()
 	case "unpack":
 		y.Action = &UnpackAction{}
 	case "run":
