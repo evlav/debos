@@ -40,9 +40,9 @@ Properties for mount points are described below.
 Yaml syntax for partitions:
 
    partitions:
-     - name: label
-	   name: partition name
-	   type: partition type
+     - name: partition name
+	   partlabel: partition label
+	   parttype: partition type
 	   fs: filesystem
 	   start: offset
 	   end: offset
@@ -69,7 +69,16 @@ form -- '32MB', '1GB' or as disk percentage -- '100%'.
 
 Optional properties:
 
-- type -- the partition type (hexadecimal for msdos, or a GUID for gpt)
+- partlabel -- label for the partition in the GPT partition table. Defaults
+to the `name` property of the partition. May only be used for GPT partitions.
+
+- parttype -- set the partition type in the partition table. The string should
+be in a hexadecimal format (2-characters) for msdos partition tables and GUID format
+(36-characters) for GPT partition tables. For instance, "82" for msdos sets the
+partition type to Linux Swap. Whereas "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f" for
+GPT sets the partition type to Linux Swap.
+For msdos partition types hex codes see: https://en.wikipedia.org/wiki/Partition_type
+For gpt partition type GUIDs see: https://systemd.io/DISCOVERABLE_PARTITIONS/
 
 - features -- list of additional filesystem features which need to be enabled
 for partition.
@@ -125,8 +134,8 @@ Layout example for Raspberry PI 3:
        start: 0%
        end: 64MB
      - name: root
-       type: 4f68bce3-e8cd-4db1-96e7-fbcaf984b709
-       label: rootfs
+       parttype: 4f68bce3-e8cd-4db1-96e7-fbcaf984b709
+       partlabel: rootfs
        fs: ext4
        start: 64MB
        end: 100%
@@ -146,7 +155,6 @@ import (
 	"path"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -155,17 +163,17 @@ import (
 )
 
 type Partition struct {
-	number   int
-	Name     string
-	Label    string
-	Type     string
-	Start    string
-	End      string
-	FS       string
-	Flags    []string
-	Features []string
-	Fsck     bool "fsck"
-	FSUUID   string
+	number    int
+	Name      string
+	PartLabel string
+	PartType  string
+	Start     string
+	End       string
+	FS        string
+	Flags     []string
+	Features  []string
+	Fsck      bool "fsck"
+	FSUUID    string
 }
 
 type Mountpoint struct {
@@ -288,33 +296,35 @@ func (i ImagePartitionAction) PreMachine(context *debos.DebosContext, m *fakemac
 }
 
 func (i ImagePartitionAction) formatPartition(p *Partition, context debos.DebosContext) error {
+	label := fmt.Sprintf("Formatting partition %d", p.number)
 	path := i.getPartitionDevice(p.number, context)
 
 	cmdline := []string{}
-	label := p.Label
-	if (len(label) == 0) {
-		label = p.Name
-	}
 	switch p.FS {
 	case "vfat":
-		cmdline = append(cmdline, "mkfs.vfat", "-F32", "-n", label)
+		cmdline = append(cmdline, "mkfs.vfat", "-F32", "-n", p.Name)
 	case "btrfs":
 		// Force formatting to prevent failure in case if partition was formatted already
-		cmdline = append(cmdline, "mkfs.btrfs", "-L", label, "-f")
+		cmdline = append(cmdline, "mkfs.btrfs", "-L", p.Name, "-f")
+		if len(p.Features) > 0 {
+			cmdline = append(cmdline, "-O", strings.Join(p.Features, ","))
+		}
+	case "f2fs":
+		cmdline = append(cmdline, "mkfs.f2fs", "-l", p.Name)
 		if len(p.Features) > 0 {
 			cmdline = append(cmdline, "-O", strings.Join(p.Features, ","))
 		}
 	case "hfs":
-		cmdline = append(cmdline, "mkfs.hfs", "-h", "-v", label)
+		cmdline = append(cmdline, "mkfs.hfs", "-h", "-v", p.Name)
 	case "hfsplus":
-		cmdline = append(cmdline, "mkfs.hfsplus", "-v", label)
+		cmdline = append(cmdline, "mkfs.hfsplus", "-v", p.Name)
 	case "hfsx":
-		cmdline = append(cmdline, "mkfs.hfsplus", "-s", "-v", label)
+		cmdline = append(cmdline, "mkfs.hfsplus", "-s", "-v", p.Name)
 		// hfsx is case-insensitive hfs+, should be treated as "normal" hfs+ from now on
 		p.FS = "hfsplus"
 	case "none":
 	default:
-		cmdline = append(cmdline, fmt.Sprintf("mkfs.%s", p.FS), "-L", label)
+		cmdline = append(cmdline, fmt.Sprintf("mkfs.%s", p.FS), "-L", p.Name)
 		if len(p.Features) > 0 {
 			cmdline = append(cmdline, "-O", strings.Join(p.Features, ","))
 		}
@@ -323,7 +333,6 @@ func (i ImagePartitionAction) formatPartition(p *Partition, context debos.DebosC
 	if len(cmdline) != 0 {
 		cmdline = append(cmdline, path)
 
-		label := fmt.Sprintf("Formatting partition %d", p.number)
 		cmd := debos.Command{}
 		if err := cmd.Run(label, cmdline...); err != nil {
 			return err
@@ -397,9 +406,14 @@ func (i ImagePartitionAction) Run(context *debos.DebosContext) error {
 	}
 	for idx, _ := range i.Partitions {
 		p := &i.Partitions[idx]
+
+		if p.PartLabel == "" {
+			p.PartLabel = p.Name
+		}
+
 		var name string
 		if i.PartitionType == "gpt" {
-			name = p.Name
+			name = p.PartLabel
 		} else {
 			name = "primary"
 		}
@@ -410,6 +424,7 @@ func (i ImagePartitionAction) Run(context *debos.DebosContext) error {
 			command = append(command, "fat32")
 		case "hfsplus":
 			command = append(command, "hfs+")
+		case "f2fs":
 		case "none":
 		default:
 			command = append(command, p.FS)
@@ -431,8 +446,8 @@ func (i ImagePartitionAction) Run(context *debos.DebosContext) error {
 			}
 		}
 
-		if len(p.Type) > 0 {
-			err = debos.Command{}.Run("sfdisk", "sfdisk", "--part-type", context.Image, strconv.Itoa(idx + 1), p.Type)
+		if p.PartType != "" {
+			err = debos.Command{}.Run("sfdisk", "sfdisk", "--part-type", context.Image, fmt.Sprintf("%d", p.number), p.PartType)
 			if err != nil {
 				return err
 			}
@@ -578,6 +593,23 @@ func (i *ImagePartitionAction) Verify(context *debos.DebosContext) error {
 		for j := idx + 1; j < len(i.Partitions); j++ {
 			if i.Partitions[j].Name == p.Name {
 				return fmt.Errorf("Partition %s already exists", p.Name)
+			}
+		}
+
+		if i.PartitionType != "gpt" && p.PartLabel != "" {
+			return fmt.Errorf("Can only set partition partlabel on GPT filesystem")
+		}
+
+		if p.PartType != "" {
+			var partTypeLen int
+			switch i.PartitionType {
+			case "gpt":
+				partTypeLen = 36
+			case "msdos":
+				partTypeLen = 2
+			}
+			if len(p.PartType) != partTypeLen {
+				return fmt.Errorf("incorrect partition type for %s, should be %d characters", p.Name, partTypeLen)
 			}
 		}
 
