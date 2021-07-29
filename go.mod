@@ -1,0 +1,12 @@
+module gitlab.collabora.com/archlinux/debos
+
+go 1.11
+
+require (
+	github.com/docker/go-units v0.4.0
+	github.com/jessevdk/go-flags v1.5.0
+	github.com/sjoerdsimons/ostree-go v0.0.0-20201014091107-8fae757256f8
+	gitlab.collabora.com/archlinux/fakemachine v0.0.0-20210729171159-208fd149ae02
+	gopkg.in/freddierice/go-losetup.v1 v1.0.0-20170407175016-fc9adea44124
+	gopkg.in/yaml.v2 v2.4.0
+)
