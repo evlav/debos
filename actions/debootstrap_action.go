@@ -58,8 +58,8 @@ import (
 	"strings"
 	"runtime"
 
-	"github.com/go-debos/debos"
-	"github.com/go-debos/fakemachine"
+	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.collabora.com/archlinux/fakemachine"
 )
 
 type DebootstrapAction struct {

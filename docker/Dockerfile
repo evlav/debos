@@ -24,8 +24,8 @@ RUN apt-get update && \
 
 # Build debos
 ARG DEBOS_VER
-COPY . $GOPATH/src/github.com/go-debos/debos
-WORKDIR $GOPATH/src/github.com/go-debos/debos/cmd/debos
+COPY . $GOPATH/src/gitlab.collabora.com/archlinux/debos
+WORKDIR $GOPATH/src/gitlab.collabora.com/archlinux/debos/cmd/debos
 RUN go install -ldflags="-X main.Version=${DEBOS_VER}" ./...
 
 # Install the latest archlinux-keyring, since the one in Debian is bound
@@ -62,7 +62,7 @@ ENV HOME=/tmp
 
 LABEL org.label-schema.name "debos"
 LABEL org.label-schema.description "Debian OS builder"
-LABEL org.label-schema.vcs-url = "https://github.com/go-debos/debos"
+LABEL org.label-schema.vcs-url = "https://gitlab.collabora.com/archlinux/debos"
 LABEL org.label-schema.docker.cmd 'docker run \
   --rm \
   --interactive \

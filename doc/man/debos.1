@@ -88,10 +88,6 @@ filesystem
 .IP \[bu] 2
 pack: create a tarball with the target filesystem
 .IP \[bu] 2
-pacman: install packages and their dependencies with pacman
-.IP \[bu] 2
-pacstrap: construct the target rootfs with pacstrap
-.IP \[bu] 2
 raw: directly write a file to the output image at a given offset
 .IP \[bu] 2
 recipe: includes the recipe actions at the given path
@@ -101,7 +97,7 @@ run: allows to run a command or script in the filesystem or in the host
 unpack: unpack files from archive in the filesystem
 .PP
 A full syntax description of all the debos actions can be found at:
-https://godoc.org/github.com/go-debos/debos/actions
+https://godoc.org/gitlab.collabora.com/archlinux/debos/actions
 .SH INSTALLATION (DOCKER CONTAINER)
 .PP
 An official debos container is available:
@@ -113,7 +109,7 @@ docker pull godebos/debos
 .fi
 .PP
 See
-docker/README.md (https://github.com/go-debos/debos/blob/master/docker/README.md)
+docker/README.md (https://gitlab.collabora.com/archlinux/debos/blob/master/docker/README.md)
 for usage.
 .SH INSTALLATION FROM SOURCE (UNDER DEBIAN)
 .IP
@@ -122,7 +118,7 @@ for usage.
 sudo apt install golang git libglib2.0-dev libostree-dev qemu-system-x86 \[rs]
      qemu-user-static debootstrap systemd-container
 export GOPATH=/opt/src/gocode # or whatever suits your needs
-go install -v github.com/go-debos/debos/cmd/debos\[at]latest
+go get -u gitlab.collabora.com/archlinux/debos/cmd/debos
 /opt/src/gocode/bin/debos --help
 \f[R]
 .fi
@@ -181,7 +177,7 @@ debos -t image:\[dq]debian-arm64.tgz\[dq] example.yaml
 .PP
 Example recipes are collected in a separate repository:
 .PP
-https://github.com/go-debos/debos-recipes
+https://gitlab.collabora.com/archlinux/debos-recipes
 .SH ENVIRONMENT VARIABLES
 .PP
 debos reads a predefined list of environment variables from the host and
@@ -239,14 +235,14 @@ different case for environment variable names.
 .PP
 debos (unless running debos with the \f[V]--disable-fakemachine\f[R]
 argument) creates and spawns a virtual machine using
-fakemachine (https://github.com/go-debos/fakemachine) and executes the
+fakemachine (https://gitlab.collabora.com/archlinux/fakemachine) and executes the
 actions defined by the recipe inside the virtual machine.
 This helps ensure recipes are reproducible no matter the host
 environment.
 .PP
 Fakemachine can use different virtualisation backends to spawn the
 virtual machine, for more information see the fakemachine
-documentation (https://github.com/go-debos/fakemachine).
+documentation (https://gitlab.collabora.com/archlinux/fakemachine).
 .PP
 By default the backend will automatically be selected based on what is
 supported by the host machine, but this can be overridden using the

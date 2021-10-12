@@ -48,15 +48,13 @@ Some of the actions provided by debos to customise and produce images are:
 * ostree-deploy: deploy an OSTree branch to the image
 * overlay: do a recursive copy of directories or files to the target filesystem
 * pack: create a tarball with the target filesystem
-* pacman: install packages and their dependencies with pacman
-* pacstrap: construct the target rootfs with pacstrap
 * raw: directly write a file to the output image at a given offset
 * recipe: includes the recipe actions at the given path
 * run: allows to run a command or script in the filesystem or in the host
 * unpack: unpack files from archive in the filesystem
 
 A full syntax description of all the debos actions can be found at:
-https://godoc.org/github.com/go-debos/debos/actions
+https://godoc.org/gitlab.collabora.com/archlinux/debos/actions
 
 ## Installation (Docker container)
 
@@ -65,14 +63,14 @@ An official debos container is available:
 docker pull godebos/debos
 ```
 
-See [docker/README.md](docker/README.md) for usage.
+See [docker/README.md](https://gitlab.collabora.com/archlinux/debos/blob/master/docker/README.md) for usage.
 
 ## Installation from source (under Debian)
 
     sudo apt install golang git libglib2.0-dev libostree-dev qemu-system-x86 \
          qemu-user-static debootstrap systemd-container
     export GOPATH=/opt/src/gocode # or whatever suits your needs
-    go install -v github.com/go-debos/debos/cmd/debos@latest
+    go get -u gitlab.collabora.com/archlinux/debos/cmd/debos
     /opt/src/gocode/bin/debos --help
 
 ## Simple example
@@ -118,8 +116,7 @@ like this:
 ## Other examples
 
 Example recipes are collected in a separate repository:
-
-https://github.com/go-debos/debos-recipes
+https://gitlab.collabora.com/archlinux/debos-recipes
 
 ## Environment variables
 
@@ -167,12 +164,12 @@ to fakemachine, there are two known sources of issues:
 ## Fakemachine Backend
 
 debos (unless running debos with the `--disable-fakemachine` argument)
-creates and spawns a virtual machine using [fakemachine](https://github.com/go-debos/fakemachine)
+and spawns a virtual machine using [fakemachine](https://gitlab.collabora.com/archlinux/fakemachine)
 and executes the actions defined by the recipe inside the virtual machine.
 This helps ensure recipes are reproducible no matter the host environment.
 
 Fakemachine can use different virtualisation backends to spawn the virtual
-machine, for more information see the [fakemachine documentation](https://github.com/go-debos/fakemachine).
+for more information see the documentation under the [fakemachine repository](https://gitlab.collabora.com/archlinux/fakemachine).
 
 By default the backend will automatically be selected based on what is
 supported by the host machine, but this can be overridden using the

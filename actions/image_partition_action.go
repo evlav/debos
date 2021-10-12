@@ -183,7 +183,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/docker/go-units"
-	"github.com/go-debos/fakemachine"
+	"gitlab.collabora.com/archlinux/fakemachine"
 	"github.com/google/uuid"
 	"github.com/freddierice/go-losetup/v2"
 	"log"
@@ -198,7 +198,7 @@ import (
 	"time"
 	"regexp"
 
-	"github.com/go-debos/debos"
+	"gitlab.collabora.com/archlinux/debos"
 )
 
 type Partition struct {

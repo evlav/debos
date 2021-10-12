@@ -12,6 +12,7 @@ require (
 	github.com/jessevdk/go-flags v1.6.1
 	github.com/sjoerdsimons/ostree-go v0.0.0-20201014091107-8fae757256f8
 	github.com/stretchr/testify v1.10.0
+	gitlab.collabora.com/archlinux/fakemachine v0.0.0-20211012134826-6e06db6f1621
 	gopkg.in/yaml.v2 v2.4.0
 )
 

@@ -29,7 +29,7 @@ import (
 	"log"
 	"path"
 
-	"github.com/go-debos/debos"
+	"gitlab.collabora.com/archlinux/debos"
 )
 
 type OverlayAction struct {

@@ -16,7 +16,7 @@ Mandatory properties:
 package actions
 
 import (
-	"github.com/go-debos/debos"
+	"gitlab.collabora.com/archlinux/debos"
 )
 
 type PacmanAction struct {

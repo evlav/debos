@@ -39,7 +39,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/go-debos/debos"
+	"gitlab.collabora.com/archlinux/debos"
 )
 
 type RawAction struct {

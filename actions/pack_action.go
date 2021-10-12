@@ -28,7 +28,7 @@ import (
 	"strings"
 	"os/exec"
 
-	"github.com/go-debos/debos"
+	"gitlab.collabora.com/archlinux/debos"
 )
 
 var tarOpts = map[string]string{
