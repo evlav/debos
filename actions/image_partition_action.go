@@ -148,7 +148,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/docker/go-units"
-	"github.com/go-debos/fakemachine"
+	"gitlab.collabora.com/archlinux/fakemachine"
 	"github.com/google/uuid"
 	"gopkg.in/freddierice/go-losetup.v1"
 	"log"
@@ -161,7 +161,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/go-debos/debos"
+	"gitlab.collabora.com/archlinux/debos"
 )
 
 type Partition struct {

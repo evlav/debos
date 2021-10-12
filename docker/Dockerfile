@@ -28,8 +28,8 @@ RUN git clone --depth 1 --branch v1.3.0 https://github.com/stretchr/testify . &&
     GO111MODULE=on go get ./...
 
 # Build debos
-COPY . $GOPATH/src/github.com/go-debos/debos
-WORKDIR $GOPATH/src/github.com/go-debos/debos/cmd/debos
+COPY . $GOPATH/src/gitlab.collabora.com/archlinux/debos
+WORKDIR $GOPATH/src/gitlab.collabora.com/archlinux/debos/cmd/debos
 RUN go get -t ./...
 
 ### second stage - runner ###
@@ -43,7 +43,7 @@ ENV HOME=/tmp
 
 LABEL org.label-schema.name "debos"
 LABEL org.label-schema.description "Debian OS builder"
-LABEL org.label-schema.vcs-url = "https://github.com/go-debos/debos"
+LABEL org.label-schema.vcs-url = "https://gitlab.collabora.com/archlinux/debos"
 LABEL org.label-schema.docker.cmd 'docker run \
   --rm \
   --interactive \

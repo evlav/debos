@@ -53,7 +53,7 @@ Some of the actions provided by debos to customize and produce images are:
 * unpack: unpack files from archive in the filesystem
 
 A full syntax description of all the debos actions can be found at:
-https://godoc.org/github.com/go-debos/debos/actions
+https://godoc.org/gitlab.collabora.com/archlinux/debos/actions
 
 ## Installation (Docker container)
 
@@ -62,14 +62,14 @@ Official debos container is available:
 docker pull godebos/debos
 ```
 
-See [docker/README.md](https://github.com/go-debos/debos/blob/master/docker/README.md) for usage.
+See [docker/README.md](https://gitlab.collabora.com/archlinux/debos/blob/master/docker/README.md) for usage.
 
 ## Installation (under Debian)
 
     sudo apt install golang git libglib2.0-dev libostree-dev qemu-system-x86 \
          qemu-user-static debootstrap systemd-container
     export GOPATH=/opt/src/gocode # or whatever suites your needs
-    go get -u github.com/go-debos/debos/cmd/debos
+    go get -u gitlab.collabora.com/archlinux/debos/cmd/debos
     /opt/src/gocode/bin/debos --help
 
 ## Simple example
@@ -115,7 +115,7 @@ this:
 ## Other examples
 
 This example builds a customized image for a Raspberry Pi 3.
-https://github.com/go-debos/debos-recipes
+https://gitlab.collabora.com/archlinux/debos-recipes
 
 ## Environment variables
 
@@ -156,12 +156,12 @@ fakemachine, there are two known sources of issues:
 ## Fakemachine Backend
 
 debos (unless running debos with the `--disable-fakemachine` argument) creates
-and spawns a virtual machine using [fakemachine](https://github.com/go-debos/fakemachine)
+and spawns a virtual machine using [fakemachine](https://gitlab.collabora.com/archlinux/fakemachine)
 and executes the actions defined by the recipe inside the virtual machine. This
 helps ensure recipes are reproducible no matter the host environment.
 
 Fakemachine can use different virtualisation backends to spawn the virtualmachine,
-for more information see the documentation under the [fakemachine repository](https://github.com/go-debos/fakemachine).
+for more information see the documentation under the [fakemachine repository](https://gitlab.collabora.com/archlinux/fakemachine).
 
 By default the backend will automatically be selected based on what is supported
 on the host machine, but this can be overridden using the `--fakemachine-backend`

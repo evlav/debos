@@ -2,7 +2,7 @@ package debos
 
 import (
 	"bytes"
-	"github.com/go-debos/fakemachine"
+	"gitlab.collabora.com/archlinux/fakemachine"
 	"log"
 )
 

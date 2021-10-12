@@ -44,11 +44,11 @@ package actions
 
 import (
 	"errors"
-	"github.com/go-debos/fakemachine"
+	"gitlab.collabora.com/archlinux/fakemachine"
 	"path"
 	"strings"
 
-	"github.com/go-debos/debos"
+	"gitlab.collabora.com/archlinux/debos"
 )
 
 type RunAction struct {
