@@ -113,7 +113,9 @@ func (d *PacstrapAction) Run(context *debos.DebosContext) error {
 		return fmt.Errorf("Couldn't init pacman keyring: %v", err)
 	}
 
-	cmdline = []string{"pacman-key", "--populate", "archlinux"}
+	// XXX: When there's no explicit keyring suite we populate all available
+	// Should be keep this as config toggle, downstream, other?
+	cmdline = []string{"pacman-key", "--populate"}
 	if err := (debos.Command{}.Run("Pacman-key", cmdline...)); err != nil {
 		return fmt.Errorf("Couldn't populate pacman keyring: %v", err)
 	}
