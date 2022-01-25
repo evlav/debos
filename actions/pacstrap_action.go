@@ -121,7 +121,7 @@ func (d *PacstrapAction) Run(context *debos.DebosContext) error {
 	}
 
 	// Run pacstrap
-	cmdline = []string{"pacstrap", context.Rootdir}
+	cmdline = []string{"pacstrap", context.Rootdir, "base", "holo-base"}
 	if err := (debos.Command{}.Run("Pacstrap", cmdline...)); err != nil {
 		log := path.Join(context.Rootdir, "var/log/pacman.log")
 		_ = debos.Command{}.Run("pacstrap.log", "cat", log)
