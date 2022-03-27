@@ -66,6 +66,7 @@ func main() {
 		DebugShell    bool              `long:"debug-shell" description:"Fall into interactive shell on error"`
 		Shell         string            `short:"s" long:"shell" description:"Redefine interactive shell binary (default: bash)" optionsl:"" default:"/bin/bash"`
 		ScratchSize   string            `long:"scratchsize" description:"Size of disk backed scratch space"`
+		SwapSize   string            `long:"swapsize" description:"Size of disk backed swap space"`
 		CPUs          int               `short:"c" long:"cpus" description:"Number of CPUs to use for build VM (default: 2)"`
 		Memory        string            `short:"m" long:"memory" description:"Amount of memory for build VM (default: 2048MB)"`
 		ShowBoot      bool              `long:"show-boot" description:"Show boot/console messages from the fake machine"`
@@ -263,6 +264,15 @@ func main() {
 				return
 			}
 			m.SetScratch(size, "")
+		}
+
+		if options.SwapSize != "" {
+			size, err := units.FromHumanSize(options.SwapSize)
+			if err != nil {
+				fmt.Printf("Couldn't parse swap size: %v\n", err)
+				return
+			}
+			m.SetSwap(size, "")
 		}
 
 		m.SetShowBoot(options.ShowBoot)

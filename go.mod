@@ -8,7 +8,7 @@ require (
 	github.com/jessevdk/go-flags v1.5.0
 	github.com/sjoerdsimons/ostree-go v0.0.0-20201014091107-8fae757256f8
 	github.com/stretchr/testify v1.7.0
-	gitlab.collabora.com/archlinux/fakemachine v0.0.0-20211012134826-6e06db6f1621
+	gitlab.collabora.com/archlinux/fakemachine v0.0.0-20220331053316-cfc9909bd161
 	gopkg.in/freddierice/go-losetup.v1 v1.0.0-20170407175016-fc9adea44124
 	gopkg.in/yaml.v2 v2.4.0
 )
