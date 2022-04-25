@@ -7,6 +7,7 @@ Yaml syntax:
  - action: pacstrap
    config: <in-tree pacman.conf file>
    mirror: <in-tree mirrorlist file>
+   packages: <list of packages to install>
 
 Mandatory properties:
 
@@ -30,6 +31,7 @@ type PacstrapAction struct {
 	debos.BaseAction `yaml:",inline"`
 	Config           string `yaml:"config"`
 	Mirror           string `yaml:"mirror"`
+	Packages       []string `yaml:"packages"`
 }
 
 func (d *PacstrapAction) listOptionFiles(context *debos.DebosContext) ([]string, error) {
@@ -121,7 +123,8 @@ func (d *PacstrapAction) Run(context *debos.DebosContext) error {
 	}
 
 	// Run pacstrap
-	cmdline = []string{"pacstrap", context.Rootdir, "base", "holo-base"}
+	cmdline = []string{"pacstrap", context.Rootdir}
+	cmdline = append(cmdline, d.Packages...);
 	if err := (debos.Command{}.Run("Pacstrap", cmdline...)); err != nil {
 		log := path.Join(context.Rootdir, "var/log/pacman.log")
 		_ = debos.Command{}.Run("pacstrap.log", "cat", log)
