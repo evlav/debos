@@ -37,42 +37,42 @@ Mandatory properties for receipt:
 
 Supported actions
 
-- apt -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Apt_Action
+- apt -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Apt_Action
 
-- debootstrap -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Debootstrap_Action
+- debootstrap -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Debootstrap_Action
 
-- pacman -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Pacman_Action
+- pacman -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Pacman_Action
 
-- pacstrap -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Pacstrap_Action
+- pacstrap -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Pacstrap_Action
 
-- download -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Download_Action
+- download -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Download_Action
 
-- filesystem-deploy -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-FilesystemDeploy_Action
+- filesystem-deploy -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-FilesystemDeploy_Action
 
-- image-partition -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-ImagePartition_Action
+- image-partition -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-ImagePartition_Action
 
-- ostree-commit -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-OstreeCommit_Action
+- ostree-commit -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-OstreeCommit_Action
 
-- ostree-deploy -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-OstreeDeploy_Action
+- ostree-deploy -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-OstreeDeploy_Action
 
-- overlay -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Overlay_Action
+- overlay -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Overlay_Action
 
-- pack -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Pack_Action
+- pack -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Pack_Action
 
-- raw -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Raw_Action
+- raw -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Raw_Action
 
-- recipe -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Recipe_Action
+- recipe -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Recipe_Action
 
-- run -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Run_Action
+- run -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Run_Action
 
-- unpack -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Unpack_Action
+- unpack -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Unpack_Action
 */
 package actions
 
 import (
 	"bytes"
 	"fmt"
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 	"gopkg.in/yaml.v2"
 	"path"
 	"text/template"

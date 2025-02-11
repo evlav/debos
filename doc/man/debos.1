@@ -82,7 +82,7 @@ run: allows to run a command or script in the filesystem or in the host
 unpack: unpack files from archive in the filesystem
 .PP
 A full syntax description of all the debos actions can be found at:
-https://godoc.org/gitlab.collabora.com/archlinux/debos/actions
+https://godoc.org/gitlab.steamos.cloud/holo/debos/actions
 .SH INSTALLATION (DOCKER CONTAINER)
 .PP
 Official debos container is available:
@@ -94,7 +94,7 @@ docker pull godebos/debos
 .fi
 .PP
 See
-docker/README.md (https://gitlab.collabora.com/archlinux/debos/blob/master/docker/README.md)
+docker/README.md (https://gitlab.steamos.cloud/holo/debos/blob/master/docker/README.md)
 for usage.
 .SH INSTALLATION (UNDER DEBIAN)
 .IP
@@ -103,7 +103,7 @@ for usage.
 sudo apt install golang git libglib2.0-dev libostree-dev qemu-system-x86 \[rs]
      qemu-user-static debootstrap systemd-container
 export GOPATH=/opt/src/gocode # or whatever suites your needs
-go get -u gitlab.collabora.com/archlinux/debos/cmd/debos
+go get -u gitlab.steamos.cloud/holo/debos/cmd/debos
 /opt/src/gocode/bin/debos --help
 \f[R]
 .fi
@@ -161,7 +161,7 @@ debos -t image:\[dq]debian-arm64.tgz\[dq] example.yaml
 .SH OTHER EXAMPLES
 .PP
 This example builds a customized image for a Raspberry Pi 3.
-https://gitlab.collabora.com/archlinux/debos-recipes
+https://gitlab.steamos.cloud/holo/debos-recipes
 .SH ENVIRONMENT VARIABLES
 .PP
 debos read a predefined list of environment variables from the host and

@@ -27,7 +27,7 @@ import (
 	"path"
 	"strings"
 
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 )
 
 var tarOpts = map[string]string{

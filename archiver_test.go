@@ -2,7 +2,7 @@ package debos_test
 
 import (
 	_ "fmt"
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 	"github.com/stretchr/testify/assert"
 	_ "reflect"
 	_ "strings"

@@ -161,7 +161,7 @@ import (
 	"syscall"
 	"time"
 
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 )
 
 type Partition struct {

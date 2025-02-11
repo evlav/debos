@@ -6,5 +6,5 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
       target: builder
-    working_dir: /usr/local/go/src/gitlab.collabora.com/archlinux/debos
+    working_dir: /usr/local/go/src/gitlab.steamos.cloud/holo/debos
     command: go test -v ./...

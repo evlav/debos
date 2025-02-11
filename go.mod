@@ -1,4 +1,4 @@
-module gitlab.collabora.com/archlinux/debos
+module gitlab.steamos.cloud/holo/debos
 
 go 1.17
 

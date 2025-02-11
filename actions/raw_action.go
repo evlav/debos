@@ -36,7 +36,7 @@ import (
 	"path"
 	"strconv"
 
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 )
 
 type RawAction struct {

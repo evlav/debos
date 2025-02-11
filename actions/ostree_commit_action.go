@@ -45,7 +45,7 @@ import (
 	"os"
 	"path"
 
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 	"github.com/sjoerdsimons/ostree-go/pkg/otbuiltin"
 )
 

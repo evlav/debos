@@ -57,7 +57,7 @@ import (
 	"path"
 	"strings"
 
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 	ostree "github.com/sjoerdsimons/ostree-go/pkg/otbuiltin"
 )
 

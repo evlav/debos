@@ -1,6 +1,6 @@
 # debos
 
-Docker container for ['debos' tool](https://gitlab.collabora.com/archlinux/debos).
+Docker container for ['debos' tool](https://gitlab.steamos.cloud/holo/debos).
 
 ## Installation
 ```

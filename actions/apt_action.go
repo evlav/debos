@@ -27,7 +27,7 @@ Optional properties:
 package actions
 
 import (
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 )
 
 type AptAction struct {

@@ -1,8 +1,8 @@
 package actions_test
 
 import (
-	"gitlab.collabora.com/archlinux/debos"
-	"gitlab.collabora.com/archlinux/debos/actions"
+	"gitlab.steamos.cloud/holo/debos"
+	"gitlab.steamos.cloud/holo/debos/actions"
 	"github.com/stretchr/testify/assert"
 	"io/ioutil"
 	"os"

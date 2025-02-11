@@ -37,7 +37,7 @@ import (
 	"path"
 	"strings"
 
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 )
 
 type FilesystemDeployAction struct {
