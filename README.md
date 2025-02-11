@@ -54,7 +54,7 @@ Some of the actions provided by debos to customise and produce images are:
 * unpack: unpack files from archive in the filesystem
 
 A full syntax description of all the debos actions can be found at:
-https://godoc.org/gitlab.collabora.com/archlinux/debos/actions
+https://godoc.org/gitlab.steamos.cloud/holo/debos/actions
 
 ## Installation (Docker container)
 
@@ -63,14 +63,14 @@ An official debos container is available:
 docker pull godebos/debos
 ```
 
-See [docker/README.md](https://gitlab.collabora.com/archlinux/debos/blob/master/docker/README.md) for usage.
+See [docker/README.md](https://gitlab.steamos.cloud/holo/debos/blob/master/docker/README.md) for usage.
 
 ## Installation from source (under Debian)
 
     sudo apt install golang git libglib2.0-dev libostree-dev qemu-system-x86 \
          qemu-user-static debootstrap systemd-container
     export GOPATH=/opt/src/gocode # or whatever suits your needs
-    go get -u gitlab.collabora.com/archlinux/debos/cmd/debos
+    go get -u gitlab.steamos.cloud/holo/debos/cmd/debos
     /opt/src/gocode/bin/debos --help
 
 ## Simple example
@@ -116,7 +116,7 @@ like this:
 ## Other examples
 
 Example recipes are collected in a separate repository:
-https://gitlab.collabora.com/archlinux/debos-recipes
+https://gitlab.steamos.cloud/holo/debos-recipes
 
 ## Environment variables
 

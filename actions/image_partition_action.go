@@ -198,7 +198,7 @@ import (
 	"time"
 	"regexp"
 
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 )
 
 type Partition struct {

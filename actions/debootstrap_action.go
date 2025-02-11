@@ -58,7 +58,7 @@ import (
 	"strings"
 	"runtime"
 
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 	"gitlab.collabora.com/archlinux/fakemachine"
 )
 

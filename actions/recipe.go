@@ -51,37 +51,36 @@ other value than '512' is not supported by the 'uml' fakemachine backend.
 
 Supported actions
 
-- apt -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Apt_Action
+- apt -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Apt_Action
 
-- debootstrap -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Debootstrap_Action
+- debootstrap -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Debootstrap_Action
 
 - mmdebstrap -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Mmdebstrap_Action
 
-- download -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Download_Action
+- pacman -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Pacman_Action
+- pacstrap -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Pacstrap_Action
 
-- filesystem-deploy -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-FilesystemDeploy_Action
+- download -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Download_Action
 
-- image-partition -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-ImagePartition_Action
+- filesystem-deploy -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-FilesystemDeploy_Action
 
-- ostree-commit -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-OstreeCommit_Action
+- image-partition -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-ImagePartition_Action
 
-- ostree-deploy -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-OstreeDeploy_Action
+- ostree-commit -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-OstreeCommit_Action
 
-- overlay -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Overlay_Action
+- ostree-deploy -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-OstreeDeploy_Action
 
-- pack -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Pack_Action
+- overlay -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Overlay_Action
 
-- pacman -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Pacman_Action
+- pack -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Pack_Action
 
-- pacstrap -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Pacstrap_Action
+- raw -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Raw_Action
 
-- raw -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Raw_Action
+- recipe -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Recipe_Action
 
-- recipe -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Recipe_Action
+- run -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Run_Action
 
-- run -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Run_Action
-
-- unpack -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Unpack_Action
+- unpack -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Unpack_Action
 */
 package actions
 
@@ -89,7 +88,7 @@ import (
 	"bytes"
 	"fmt"
 	"al.essio.dev/pkg/shellescape"
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 	"gopkg.in/yaml.v2"
 	"github.com/go-task/slim-sprig/v3"
 	"path"

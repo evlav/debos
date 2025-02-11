@@ -1,4 +1,4 @@
-module github.com/go-debos/debos
+module gitlab.steamos.cloud/holo/debos
 
 go 1.23
 

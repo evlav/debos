@@ -29,7 +29,7 @@ import (
 	"log"
 	"path"
 
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 )
 
 type OverlayAction struct {

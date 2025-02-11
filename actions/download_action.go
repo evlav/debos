@@ -34,7 +34,7 @@ package actions
 
 import (
 	"fmt"
-	"gitlab.collabora.com/archlinux/debos"
+	"gitlab.steamos.cloud/holo/debos"
 	"net/url"
 	"path"
 )
