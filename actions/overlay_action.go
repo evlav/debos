@@ -26,7 +26,6 @@ package actions
 
 import (
 	"fmt"
-	"path"
 
 	"gitlab.steamos.cloud/holo/debos"
 )
@@ -57,7 +56,7 @@ func (overlay *OverlayAction) Run(context *debos.DebosContext) error {
 		}
 	}
 
-	sourcedir := path.Join(origin, overlay.Source)
+	sourcedir := debos.CleanPathAt(overlay.Source, origin)
 	destination, err := debos.RestrictedPath(context.Rootdir, overlay.Destination)
 	if err != nil {
 		return err
