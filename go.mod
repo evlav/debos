@@ -1,6 +1,6 @@
 module gitlab.steamos.cloud/holo/debos
 
-go 1.23
+go 1.22
 
 require (
 	al.essio.dev/pkg/shellescape v1.6.0
