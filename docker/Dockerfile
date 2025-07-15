@@ -3,7 +3,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG GOPATH=/usr/local/go
 
 ### first stage - builder ###
-FROM debian:bullseye-slim as builder
+FROM debian:bookworm-slim AS builder
 
 ARG DEBIAN_FRONTEND
 ARG GOPATH
@@ -13,6 +13,7 @@ ENV GOPATH=${GOPATH}
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         ca-certificates \
+        curl \
         gcc \
         git \
         golang-go \
@@ -21,19 +22,37 @@ RUN apt-get update && \
         unzip && \
     rm -rf /var/lib/apt/lists/*
 
-# Build testify from source
-# testify v1.3.0 is the last version to work with golang v1.11
-WORKDIR $GOPATH/src/github.com/stretchr/testify
-RUN git clone --depth 1 --branch v1.3.0 https://github.com/stretchr/testify . && \
-    GO111MODULE=on go get ./...
-
 # Build debos
+ARG DEBOS_VER
 COPY . $GOPATH/src/gitlab.steamos.cloud/holo/debos
 WORKDIR $GOPATH/src/gitlab.steamos.cloud/holo/debos/cmd/debos
-RUN go get -t ./...
+RUN go install -ldflags="-X main.Version=${DEBOS_VER}" ./...
+
+# Install the latest archlinux-keyring, since the one in Debian is bound
+# to get outdated sooner or later.
+# WARNING: returning to the debian package will break the pacstrap action
+COPY docker/get-archlinux-keyring.sh /
+RUN /get-archlinux-keyring.sh /arch-keyring
 
 ### second stage - runner ###
-FROM debian:bullseye-slim as runner
+FROM debian:bookworm-slim AS runner-amd64
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        linux-image-amd64 \
+        qemu-system-x86 \
+        user-mode-linux && \
+    rm -rf /var/lib/apt/lists/*
+
+FROM debian:bookworm-slim AS runner-arm64
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        linux-image-arm64 \
+        qemu-system-arm \
+        # fixes: qemu-system-aarch64: failed to find romfile "efi-virtio.rom"
+        ipxe-qemu && \
+    rm -rf /var/lib/apt/lists/*
+
+FROM runner-${TARGETARCH} AS runner
 
 ARG DEBIAN_FRONTEND
 ARG GOPATH
@@ -65,7 +84,9 @@ RUN apt-get update && \
         busybox \
         bzip2 \
         ca-certificates \
+        debian-ports-archive-keyring \
         debootstrap \
+        mmdebstrap \
         dosfstools \
         e2fsprogs \
         equivs \
@@ -76,21 +97,25 @@ RUN apt-get update && \
         pigz \
         libostree-1-1 \
         libslirp-helper \
-        linux-image-amd64 \
         openssh-client \
         parted \
         pkg-config \
-        qemu-system-x86 \
         qemu-user-static \
+        qemu-utils \
         rsync \
         systemd \
         systemd-container \
+        systemd-resolved \
         u-boot-tools \
         unzip \
-        user-mode-linux \
         xfsprogs \
         xz-utils \
-        zip && \
+        zip \
+        zstd \
+        makepkg \
+        pacman-package-manager \
+        arch-install-scripts \
+        arch-test && \
     rm -rf /var/lib/apt/lists/*
 
 # debian's qemu-user-static package no longer registers binfmts
@@ -100,5 +125,10 @@ RUN for arch in aarch64 alpha arm armeb cris hexagon hppa m68k microblaze mips m
     done
 
 COPY --from=builder $GOPATH/bin/debos /usr/local/bin/debos
+
+# Install the latest archlinux-keyring, since the one in Debian is bound
+# to get outdated sooner or later.
+# WARNING: returning to the debian package will break the pacstrap action
+COPY --from=builder /arch-keyring /usr/share/keyrings
 
 ENTRYPOINT ["/usr/local/bin/debos"]

@@ -19,6 +19,7 @@ Comments are allowed and should be prefixed with '#' symbol.
 
  # Header
  architecture: arm64
+ sectorsize: 512
 
  # Actions are executed in listed order
  actions:
@@ -29,17 +30,32 @@ Comments are allowed and should be prefixed with '#' symbol.
      # Use value of variable 'Var' defined above
      property2: {{$Var}}
 
-Mandatory properties for receipt:
+
+The following custom template functions are available:
+
+- sector: Returns the argument with 's' suffix for raw action` (Deprecated)
+- escape: Shell escape the  argument `{{ escape $var }}`
+- uuid5: Generates fixed UUID value `{{ uuid5 $random-uuid $text }}`
+- functions from [slim-sprig](https://go-task.github.io/slim-sprig/)
+
+Mandatory properties for recipe:
 
 - architecture -- target architecture
 
 - actions -- at least one action should be listed
+
+Optional properties for recipe:
+
+- sectorsize: Overrides the default 512 bytes sectorsize, mandatory for device using 4k block size such as UFS or NVMe storage. Setting the sectorsize to an
+other value than '512' is not supported by the 'uml' fakemachine backend.
 
 Supported actions
 
 - apt -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Apt_Action
 
 - debootstrap -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Debootstrap_Action
+
+- mmdebstrap -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Mmdebstrap_Action
 
 - pacman -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Pacman_Action
 
@@ -72,13 +88,17 @@ package actions
 import (
 	"bytes"
 	"fmt"
+	"al.essio.dev/pkg/shellescape"
 	"gitlab.steamos.cloud/holo/debos"
 	"gopkg.in/yaml.v2"
+	"github.com/go-task/slim-sprig/v3"
 	"path"
 	"text/template"
 	"log"
+	"strconv"
 	"strings"
 	"reflect"
+	"github.com/google/uuid"
 )
 
 /* the YamlAction just embed the Action interface and implements the
@@ -90,6 +110,7 @@ type YamlAction struct {
 
 type Recipe struct {
 	Architecture string
+	SectorSize   int
 	Actions      []YamlAction
 }
 
@@ -104,6 +125,8 @@ func (y *YamlAction) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	switch aux.Action {
 	case "debootstrap":
 		y.Action = NewDebootstrapAction()
+	case "mmdebstrap":
+		y.Action = NewMmdebstrapAction()
 	case "pacstrap":
 		y.Action = &PacstrapAction{}
 	case "pack":
@@ -136,13 +159,29 @@ func (y *YamlAction) UnmarshalYAML(unmarshal func(interface{}) error) error {
 		return fmt.Errorf("Unknown action: %v", aux.Action)
 	}
 
-	unmarshal(y.Action)
+	err = unmarshal(y.Action)
+	if err != nil {
+		return err
+	}
 
 	return nil
 }
 
-func sector(s int) int {
-	return s * 512
+// Deprecated we don't know the sector size when processing the template,
+// the sector size can be defined using yaml
+// definition. Append a 's' suffix and let the raw
+// action to calculate the correct value.
+func sector(s int) string {
+	return strconv.Itoa(s) + "s"
+}
+
+func escape(s string) string {
+	return shellescape.Quote(s)
+}
+
+func uuid5(namespace string, data string) string {
+	id := uuid.NewSHA1(uuid.MustParse(namespace), []byte(data))
+	return id.String()
 }
 
 func DumpActionStruct(iface interface{}) string {
@@ -231,8 +270,13 @@ func (r *Recipe) Parse(file string, printRecipe bool, dump bool, templateVars ..
 	t := template.New(path.Base(file))
 	funcs := template.FuncMap{
 		"sector": sector,
+		"escape": escape,
+		"uuid5": uuid5,
 	}
 	t.Funcs(funcs)
+
+	/* Add slim-sprig functions to template language */
+	t.Funcs(sprig.FuncMap())
 
 	if _, err := t.ParseFiles(file); err != nil {
 		return err
@@ -269,6 +313,10 @@ func (r *Recipe) Parse(file string, printRecipe bool, dump bool, templateVars ..
 
 	if len(r.Actions) == 0 {
 		return fmt.Errorf("Recipe file must have at least one action")
+	}
+
+	if r.SectorSize == 0 {
+		r.SectorSize = 512
 	}
 
 	return nil

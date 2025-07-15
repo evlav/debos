@@ -3,7 +3,6 @@ package debos
 import (
 	"bytes"
 	"gitlab.collabora.com/archlinux/fakemachine"
-	"log"
 )
 
 type DebosState int
@@ -43,6 +42,16 @@ type DebosContext struct {
 	*CommonContext
 	RecipeDir       string
 	Architecture    string
+	SectorSize      int
+}
+
+func (c *DebosContext) Origin(o string) (string, bool) {
+  if o == "recipe" {
+    return c.RecipeDir, true
+  } else {
+    path, found := c.Origins[o];
+    return path, found
+  }
 }
 
 type Action interface {
@@ -64,10 +73,6 @@ type Action interface {
 type BaseAction struct {
 	Action      string
 	Description string
-}
-
-func (b *BaseAction) LogStart() {
-	log.Printf("==== %s ====\n", b)
 }
 
 func (b *BaseAction) Verify(context *DebosContext) error { return nil }

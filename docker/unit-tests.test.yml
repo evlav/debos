@@ -7,4 +7,5 @@ services:
       dockerfile: docker/Dockerfile
       target: builder
     working_dir: /usr/local/go/src/gitlab.steamos.cloud/holo/debos
+      debos-builder
     command: go test -v ./...

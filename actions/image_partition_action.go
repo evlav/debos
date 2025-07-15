@@ -7,11 +7,12 @@ build, and optionally (but by-default) mounted at boot in the final system. The
 mountpoints are sorted on their position in the filesystem hierarchy so the
 order in the recipe does not matter.
 
-Yaml syntax:
+ # Yaml syntax:
  - action: image-partition
    imagename: image_name
    imagesize: size
    partitiontype: gpt
+   diskid: string
    gpt_gap: offset
    partitions:
      <list of partitions>
@@ -37,18 +38,28 @@ Partition properties are described below.
 - mountpoints -- list of mount points for partitions.
 Properties for mount points are described below.
 
-Yaml syntax for partitions:
+Optional properties:
 
+- diskid -- disk unique identifier string. For 'gpt' partition table, 'diskid'
+should be in GUID format (e.g.: '00002222-4444-6666-AAAA-BBBBCCCCFFFF' where each
+character is an hexadecimal digit). For 'msdos' partition table, 'diskid' should be
+a 32 bits hexadecimal number (e.g. '1234ABCD' without any dash separator).
+
+   # Yaml syntax for partitions:
    partitions:
      - name: partition name
 	   partlabel: partition label
 	   fs: filesystem
+	   fslabel: filesystem label
 	   start: offset
 	   end: offset
 	   features: list of filesystem features
+	   extendedoptions: list of filesystem extended options
 	   flags: list of flags
 	   fsck: bool
 	   fsuuid: string
+	   partuuid: string
+	   partattrs: list of partition attribute bits to set
 
 Mandatory properties:
 
@@ -72,6 +83,12 @@ Optional properties:
 - partlabel -- label for the partition in the GPT partition table. Defaults
 to the `name` property of the partition. May only be used for GPT partitions.
 
+- fslabel -- label for the filesystem. Defaults
+to the `name` property of the partition. The filesystem label can be up to 11
+characters long for {v}fat{12|16|32}, 16 characters long for ext2/3/4, 255
+characters long for btrfs, 512 characters long for hfs/hfsplus and 12 characters
+long for xfs.
+
 - parttype -- set the partition type in the partition table. The string should
 be in a hexadecimal format (2-characters) for msdos partition tables and GUID format
 (36-characters) for GPT partition tables. For instance, "82" for msdos sets the
@@ -86,14 +103,32 @@ for partition.
 - flags -- list of additional flags for partition compatible with parted(8)
 'set' command.
 
+- partattrs -- list of GPT partition attribute bits to set, as defined in
+https://uefi.org/specs/UEFI/2.10/05_GUID_Partition_Table_Format.html#defined-gpt-partition-entry-attributes.
+Bit 0: "Required Partition", bit 1: "No Block IO Protocol", bit 2: "Legacy BIOS
+Bootable". Bits 3-47 are reserved. Bits 48-63 are GUID specific. For example,
+ChromeOS Kernel partitions (GUID=fe3a2a5d-4f32-41a7-b725-accc3285a309) use bit
+56 for "successful boot" and bits 48-51 for "priority", where 0 means not
+bootable, thus bits 56 and 48 need to be set through this property in order to
+be able to boot a ChromeOS Kernel partition on a Chromebook, like so:
+'partattrs: [56, 48]'.
+
 - fsck -- if set to `false` -- then set fs_passno (man fstab) to 0 meaning no filesystem
 checks in boot time. By default is set to `true` allowing checks on boot.
 
 - fsuuid -- file system UUID string. This option is only supported for btrfs,
 ext2, ext3, ext4 and xfs.
 
-Yaml syntax for mount points:
+- partuuid -- GPT partition UUID string.
+A version 5 UUID can be easily generated using the uuid5 template function
+{{ uuid5 $namespace $data }} $namespace should be a valid UUID and $data can be
+any string, to generate reproducible UUID value pass a fixed value of namespace
+and data.
 
+- extendedoptions -- list of additional filesystem extended options which need
+to be enabled for the partition.
+
+   # Yaml syntax for mount points:
    mountpoints:
      - mountpoint: path
 	   partition: partition label
@@ -119,8 +154,7 @@ to define a `mountpoint` path which is temporary and unique for the image,
 for example: `/mnt/temporary_mount`.
 Defaults to false.
 
-Layout example for Raspberry PI 3:
-
+ # Layout example for Raspberry PI 3:
  - action: image-partition
    imagename: "debian-rpi3.img"
    imagesize: 1GB
@@ -145,37 +179,44 @@ Layout example for Raspberry PI 3:
 package actions
 
 import (
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"github.com/docker/go-units"
 	"gitlab.collabora.com/archlinux/fakemachine"
 	"github.com/google/uuid"
-	"gopkg.in/freddierice/go-losetup.v1"
+	"github.com/freddierice/go-losetup/v2"
 	"log"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
+	"regexp"
 
 	"gitlab.steamos.cloud/holo/debos"
 )
 
 type Partition struct {
-	number    int
-	Name      string
-	PartLabel string
-	PartType  string
-	Start     string
-	End       string
-	FS        string
-	Flags     []string
-	Features  []string
-	Fsck      bool "fsck"
-	FSUUID    string
+	number          int
+	Name            string
+	PartLabel       string
+	FSLabel         string
+	PartType        string
+	PartAttrs       []string
+	PartUUID        string
+	Start           string
+	End             string
+	FS              string
+	Flags           []string
+	Features        []string
+	ExtendedOptions []string
+	Fsck            bool "fsck"
+	FSUUID          string
 }
 
 type Mountpoint struct {
@@ -186,11 +227,29 @@ type Mountpoint struct {
 	part       *Partition
 }
 
+type imageLocker struct {
+	fd *os.File
+}
+
+func lockImage(context *debos.DebosContext) (*imageLocker, error) {
+	fd, err := os.Open(context.Image)
+	if err != nil {
+		return nil, err
+	}
+	syscall.Flock(int(fd.Fd()), syscall.LOCK_EX)
+	return &imageLocker{fd: fd}, nil
+}
+
+func (i imageLocker) unlock() {
+	i.fd.Close()
+}
+
 type ImagePartitionAction struct {
 	debos.BaseAction `yaml:",inline"`
 	ImageName        string
 	ImageSize        string
 	PartitionType    string
+	DiskID           string
 	GptGap           string "gpt_gap"
 	Partitions       []Partition
 	Mountpoints      []Mountpoint
@@ -232,8 +291,17 @@ func (i *ImagePartitionAction) generateFSTab(context *debos.DebosContext) error 
 				fs_passno = 2
 			}
 		}
+
+		fsType := m.part.FS
+		switch m.part.FS {
+			case "fat", "fat12", "fat16", "fat32", "msdos":
+				fsType = "vfat"
+			default:
+				break
+		}
+
 		context.ImageFSTab.WriteString(fmt.Sprintf("UUID=%s\t%s\t%s\t%s\t0\t%d\n",
-			m.part.FSUUID, m.Mountpoint, m.part.FS,
+			m.part.FSUUID, m.Mountpoint, fsType,
 			strings.Join(options, ","), fs_passno))
 	}
 
@@ -304,11 +372,27 @@ func (i ImagePartitionAction) formatPartition(p *Partition, context debos.DebosC
 
 	cmdline := []string{}
 	switch p.FS {
-	case "vfat":
-		cmdline = append(cmdline, "mkfs.vfat", "-F32", "-n", p.Name)
+	case "fat", "fat12", "fat16", "fat32", "msdos", "vfat":
+		cmdline = append(cmdline, "mkfs.vfat", "-n", p.FSLabel)
+
+		switch p.FS {
+		case "fat12":
+			cmdline = append(cmdline, "-F12")
+		case "fat16":
+			cmdline = append(cmdline, "-F16")
+		case "fat32", "msdos", "vfat":
+			cmdline = append(cmdline, "-F32")
+		default:
+			/* let mkfs.vfat autodetermine FAT type */
+			break
+		}
+
+		if len(p.FSUUID) > 0 {
+			cmdline = append(cmdline, "-i", p.FSUUID)
+		}
 	case "btrfs":
 		// Force formatting to prevent failure in case if partition was formatted already
-		cmdline = append(cmdline, "mkfs.btrfs", "-L", p.Name, "-f")
+		cmdline = append(cmdline, "mkfs.btrfs", "-L", p.FSLabel, "-f")
 		if len(p.Features) > 0 {
 			cmdline = append(cmdline, "-O", strings.Join(p.Features, ","))
 		}
@@ -316,28 +400,31 @@ func (i ImagePartitionAction) formatPartition(p *Partition, context debos.DebosC
 			cmdline = append(cmdline, "-U", p.FSUUID)
 		}
 	case "f2fs":
-		cmdline = append(cmdline, "mkfs.f2fs", "-l", p.Name)
+		cmdline = append(cmdline, "mkfs.f2fs", "-l", p.FSLabel)
 		if len(p.Features) > 0 {
 			cmdline = append(cmdline, "-O", strings.Join(p.Features, ","))
 		}
 	case "hfs":
-		cmdline = append(cmdline, "mkfs.hfs", "-h", "-v", p.Name)
+		cmdline = append(cmdline, "mkfs.hfs", "-h", "-v", p.FSLabel)
 	case "hfsplus":
-		cmdline = append(cmdline, "mkfs.hfsplus", "-v", p.Name)
+		cmdline = append(cmdline, "mkfs.hfsplus", "-v", p.FSLabel)
 	case "hfsx":
-		cmdline = append(cmdline, "mkfs.hfsplus", "-s", "-v", p.Name)
+		cmdline = append(cmdline, "mkfs.hfsplus", "-s", "-v", p.FSLabel)
 		// hfsx is case-insensitive hfs+, should be treated as "normal" hfs+ from now on
 		p.FS = "hfsplus"
 	case "xfs":
-		cmdline = append(cmdline, "mkfs.xfs", "-L", p.Name)
+		cmdline = append(cmdline, "mkfs.xfs", "-L", p.FSLabel)
 		if len(p.FSUUID) > 0 {
 			cmdline = append(cmdline, "-m", "uuid="+p.FSUUID)
 		}
 	case "none":
 	default:
-		cmdline = append(cmdline, fmt.Sprintf("mkfs.%s", p.FS), "-L", p.Name)
+		cmdline = append(cmdline, fmt.Sprintf("mkfs.%s", p.FS), "-L", p.FSLabel)
 		if len(p.Features) > 0 {
 			cmdline = append(cmdline, "-O", strings.Join(p.Features, ","))
+		}
+		if len(p.ExtendedOptions) > 0 {
+			cmdline = append(cmdline, "-E", strings.Join(p.ExtendedOptions, ","))
 		}
 		if len(p.FSUUID) > 0 {
 			if p.FS == "ext2" || p.FS == "ext3" || p.FS == "ext4" {
@@ -350,6 +437,19 @@ func (i ImagePartitionAction) formatPartition(p *Partition, context debos.DebosC
 		cmdline = append(cmdline, path)
 
 		cmd := debos.Command{}
+
+		/* Some underlying device driver, e.g. the UML UBD driver, may manage holes
+		 * incorrectly which will prevent to retrieve all useful zero ranges in
+		 * filesystem, e.g. when using 'bmaptool create', see patch
+		 * http://lists.infradead.org/pipermail/linux-um/2022-January/002074.html
+		 *
+		 * Adding UNIX_IO_NOZEROOUT environment variable prevent mkfs.ext[234]
+		 * utilities to create zero range spaces using fallocate with
+		 * FALLOC_FL_ZERO_RANGE or FALLOC_FL_PUNCH_HOLE */
+		if p.FS == "ext2" || p.FS == "ext3" || p.FS == "ext4" {
+			cmd.AddEnv("UNIX_IO_NOZEROOUT=1")
+		}
+
 		if err := cmd.Run(label, cmdline...); err != nil {
 			return err
 		}
@@ -380,10 +480,31 @@ func (i *ImagePartitionAction) PreNoMachine(context *debos.DebosContext) error {
 
 	img.Close()
 
-	i.loopDev, err = losetup.Attach(imagePath, 0, false)
-	if err != nil {
-		return fmt.Errorf("Failed to setup loop device")
+	// losetup.Attach() can fail due to concurrent attaches in other processes
+	retries := 60
+	for t := 1; t <= retries; t++ {
+		i.loopDev, err = losetup.Attach(imagePath, 0, false)
+		if err == nil {
+			break
+		}
+		log.Printf("Setup loop device: try %d/%d failed: %v", t, retries, err)
+		time.Sleep(200 * time.Millisecond)
 	}
+
+	if err != nil {
+		return fmt.Errorf("Failed to setup loop device: %v", err)
+	}
+
+	// go-losetup doesn't provide a way to change the loop device sector size
+	// see https://github.com/freddierice/go-losetup/pull/10
+	if context.SectorSize != 512 {
+		command := []string{"losetup", "--sector-size", strconv.Itoa(context.SectorSize), i.loopDev.Path()}
+		err = debos.Command{}.Run("losetup", command...)
+		if err != nil {
+			return err
+		}
+	}
+
 	context.Image = i.loopDev.Path()
 	i.usingLoop = true
 
@@ -391,35 +512,30 @@ func (i *ImagePartitionAction) PreNoMachine(context *debos.DebosContext) error {
 }
 
 func (i ImagePartitionAction) Run(context *debos.DebosContext) error {
-	i.LogStart()
-
-	/* Exclusively Lock image device file to prevent udev from triggering
-	 * partition rescans, which cause confusion as some time asynchronously the
-	 * partition device might disappear and reappear due to that! */
-	imageFD, err := os.Open(context.Image)
-	if err != nil {
-		return err
-	}
-	/* Defer will keep the fd open until the function returns, at which points
-	 * the filesystems will have been mounted protecting from more udev funnyness
-	 * After the fd is closed the kernel needs to be informed of partition table
-	 * changes (defer calls are executed in LIFO order) */
-	defer i.triggerDeviceNodes(context)
-	defer imageFD.Close()
-
-	err = syscall.Flock(int(imageFD.Fd()), syscall.LOCK_EX)
-	if err != nil {
-		return err
-	}
-
+	/* On certain disk device events udev will call the BLKRRPART ioctl to
+	 * re-read the partition table. This will cause the partition devices
+	 * (e.g. vda3) to temporarily disappear while the rescanning happens.
+	 * udev does this while holding an exclusive flock. This means to avoid partition
+	 * devices disappearing while doing operations on them (e.g. formatting
+	 * and mounting) we need to do it while holding an exclusive lock
+	 */
 	command := []string{"parted", "-s", context.Image, "mklabel", i.PartitionType}
 	if len(i.GptGap) > 0 {
 		command = append(command, i.GptGap)
 	}
-	err = debos.Command{}.Run("parted", command...)
+	err := debos.Command{}.Run("parted", command...)
 	if err != nil {
 		return err
 	}
+
+	if len(i.DiskID) > 0 {
+		command := []string{"sfdisk", "--disk-id", context.Image, i.DiskID}
+		err = debos.Command{}.Run("sfdisk", command...)
+		if err != nil {
+			return err
+		}
+	}
+
 	for idx, _ := range i.Partitions {
 		p := &i.Partitions[idx]
 
@@ -428,15 +544,29 @@ func (i ImagePartitionAction) Run(context *debos.DebosContext) error {
 		}
 
 		var name string
-		if i.PartitionType == "gpt" {
-			name = p.PartLabel
+		if i.PartitionType == "msdos" {
+			if len(i.Partitions) <= 4 {
+				name = "primary"
+			} else {
+				if idx < 3 {
+					name = "primary"
+				} else if idx == 3 {
+					name = "extended"
+				} else {
+					name = "logical"
+				}
+			}
 		} else {
-			name = "primary"
+			name = p.PartLabel
 		}
 
 		command := []string{"parted", "-a", "none", "-s", "--", context.Image, "mkpart", name}
 		switch p.FS {
-		case "vfat":
+		case "fat16":
+			command = append(command, "fat16")
+		case "fat", "fat12", "fat32", "msdos", "vfat":
+			/* TODO: Not sure if this is correct. Perhaps
+			   fat12 should be treated the same as fat16 ? */
 			command = append(command, "fat32")
 		case "hfsplus":
 			command = append(command, "hfs+")
@@ -469,14 +599,47 @@ func (i ImagePartitionAction) Run(context *debos.DebosContext) error {
 			}
 		}
 
+		if p.PartAttrs != nil && len(p.PartAttrs) > 0 {
+			/* Convert bits numbers to bits names due to a libfdisk's limitation
+			 * https://github.com/util-linux/util-linux/issues/3353
+			 */
+			for idx, attr := range p.PartAttrs {
+				switch attr {
+				case "0":
+					p.PartAttrs[idx] = "RequiredPartition"
+				case "1":
+					p.PartAttrs[idx] = "NoBlockIOProtocol"
+				case "2":
+					p.PartAttrs[idx] = "LegacyBIOSBootable"
+				}
+			}
+			err = debos.Command{}.Run("sfdisk", "sfdisk", "--part-attrs", context.Image, fmt.Sprintf("%d", p.number), strings.Join(p.PartAttrs, ","))
+			if err != nil {
+				return err
+			}
+		}
 
-		devicePath := i.getPartitionDevice(p.number, *context)
+		/* PartUUID will only be set for gpt partitions */
+		if len(p.PartUUID) > 0 {
+			err = debos.Command{}.Run("sfdisk", "sfdisk", "--part-uuid", context.Image, fmt.Sprintf("%d", p.number), p.PartUUID)
+			if err != nil {
+				return err
+			}
+		}
+
+		lock, err := lockImage(context)
+		if err != nil {
+			return err
+		}
+		defer lock.unlock()
 
 		err = i.formatPartition(p, *context)
 		if err != nil {
 			return err
 		}
+		lock.unlock()
 
+		devicePath := i.getPartitionDevice(p.number, *context)
 		context.ImagePartitions = append(context.ImagePartitions,
 			debos.Partition{p.Name, devicePath})
 	}
@@ -500,15 +663,29 @@ func (i ImagePartitionAction) Run(context *debos.DebosContext) error {
 		return strings.Count(mntA, "/") < strings.Count(mntB, "/")
 	})
 
+	lock, err := lockImage(context)
+	if err != nil {
+		return err
+	}
+	defer lock.unlock()
+
 	for _, m := range i.Mountpoints {
 		dev := i.getPartitionDevice(m.part.number, *context)
 		mntpath := path.Join(context.ImageMntDir, m.Mountpoint)
 		os.MkdirAll(mntpath, 0755)
-		err := syscall.Mount(dev, mntpath, m.part.FS, 0, "")
+		fsType := m.part.FS
+		switch m.part.FS {
+			case "fat", "fat12", "fat16", "fat32", "msdos":
+				fsType = "vfat"
+			default:
+				break
+		}
+		err = syscall.Mount(dev, mntpath, fsType, 0, "")
 		if err != nil {
 			return fmt.Errorf("%s mount failed: %v", m.part.Name, err)
 		}
 	}
+	lock.unlock()
 
 	err = i.generateFSTab(context)
 	if err != nil {
@@ -520,6 +697,10 @@ func (i ImagePartitionAction) Run(context *debos.DebosContext) error {
 		return err
 	}
 
+	/* Now that all partitions are created (re)trigger all udev events for
+	 * the image file to make sure everything is in a reasonable state
+	 */
+	i.triggerDeviceNodes(context)
 	return nil
 }
 
@@ -558,7 +739,6 @@ func (i ImagePartitionAction) Cleanup(context *debos.DebosContext) error {
 			if err == nil {
 				break
 			}
-			log.Printf("Loop dev couldn't remove %s, waiting", err)
 			time.Sleep(time.Second)
 		}
 
@@ -585,6 +765,37 @@ func (i ImagePartitionAction) PostMachineCleanup(context *debos.DebosContext) er
 }
 
 func (i *ImagePartitionAction) Verify(context *debos.DebosContext) error {
+
+	if i.PartitionType == "msdos" {
+		for idx, _ := range i.Partitions {
+			p := &i.Partitions[idx]
+
+			if idx == 3 && len(i.Partitions) > 4 {
+				var name string
+				var part Partition
+
+				name = "extended"
+				part.number = idx + 1
+				part.Name = name
+				part.Start = p.Start
+				tmp_n := len(i.Partitions) - 1
+				tmp := &i.Partitions[tmp_n]
+				part.End = tmp.End
+				part.FS = "none"
+
+				i.Partitions = append(i.Partitions[:idx+1], i.Partitions[idx:]...)
+				i.Partitions[idx] = part
+
+				num := 1
+				for idx, _ := range i.Partitions {
+					p := &i.Partitions[idx]
+					p.number = num
+					num++
+				}
+			}
+		}
+	}
+
 	if len(i.GptGap) > 0 {
 		log.Println("WARNING: special version of parted is needed for 'gpt_gap' option")
 		if i.PartitionType != "gpt" {
@@ -597,8 +808,26 @@ func (i *ImagePartitionAction) Verify(context *debos.DebosContext) error {
 		}
 	}
 
+	if len(i.DiskID) > 0 {
+		switch i.PartitionType {
+		case "gpt":
+			_, err := uuid.Parse(i.DiskID)
+			if err != nil {
+				return fmt.Errorf("Incorrect disk GUID %s", i.DiskID)
+			}
+		case "msdos":
+			_, err := hex.DecodeString(i.DiskID)
+			if err != nil || len(i.DiskID) != 8 {
+				return fmt.Errorf("Incorrect disk ID %s, should be 32-bit hexadecimal number", i.DiskID)
+			}
+			// Add 0x prefix
+			i.DiskID = "0x" + i.DiskID
+		}
+	}
+
 	num := 1
 	for idx, _ := range i.Partitions {
+		var maxLength int = 0
 		p := &i.Partitions[idx]
 		p.number = num
 		num++
@@ -614,18 +843,36 @@ func (i *ImagePartitionAction) Verify(context *debos.DebosContext) error {
 		}
 
 		if len(p.FSUUID) > 0 {
-			if p.FS == "btrfs" || p.FS == "ext2" || p.FS == "ext3" || p.FS == "ext4" || p.FS == "xfs" {
+			switch p.FS {
+			case "btrfs", "ext2", "ext3", "ext4", "xfs":
 				_, err := uuid.Parse(p.FSUUID)
 				if err != nil {
 					return fmt.Errorf("Incorrect UUID %s", p.FSUUID)
 				}
-			} else {
+			case "fat", "fat12", "fat16", "fat32", "msdos", "vfat":
+				_, err := hex.DecodeString(p.FSUUID)
+				if err != nil || len(p.FSUUID) != 8 {
+					return fmt.Errorf("Incorrect UUID %s, should be 32-bit hexadecimal number", p.FSUUID)
+				}
+			default:
 				return fmt.Errorf("Setting the UUID is not supported for filesystem %s", p.FS)
 			}
 		}
 
 		if i.PartitionType != "gpt" && p.PartLabel != "" {
 			return fmt.Errorf("Can only set partition partlabel on GPT filesystem")
+		}
+
+		if len(p.PartUUID) > 0 {
+			switch i.PartitionType {
+			case "gpt":
+				_, err := uuid.Parse(p.PartUUID)
+				if err != nil {
+					return fmt.Errorf("Incorrect partition UUID %s", p.PartUUID)
+				}
+			default:
+				return fmt.Errorf("Setting the partition UUID is not supported for %s", i.PartitionType)
+			}
 		}
 
 		if p.PartType != "" {
@@ -641,6 +888,13 @@ func (i *ImagePartitionAction) Verify(context *debos.DebosContext) error {
 			}
 		}
 
+		for _, bitStr := range p.PartAttrs {
+			bit, err := strconv.ParseInt(bitStr, 0, 0)
+			if err != nil || bit < 0 || bit > 2 && bit < 48 || bit > 63 {
+				return fmt.Errorf("Partition attribute bit '%s' outside of valid range (0-2, 48-63)", bitStr)
+			}
+		}
+
 		if p.Start == "" {
 			return fmt.Errorf("Partition %s missing start", p.Name)
 		}
@@ -648,11 +902,34 @@ func (i *ImagePartitionAction) Verify(context *debos.DebosContext) error {
 			return fmt.Errorf("Partition %s missing end", p.Name)
 		}
 
-		switch p.FS {
-		case "fat32":
-			p.FS = "vfat"
-		case "":
+		if p.FS == "" {
 			return fmt.Errorf("Partition %s missing fs type", p.Name)
+		}
+
+		if p.FSLabel == "" {
+			p.FSLabel = p.Name
+		}
+
+		switch p.FS {
+			case "fat", "fat12", "fat16", "fat32", "msdos", "vfat":
+				maxLength = 11
+			case "ext2", "ext3", "ext4":
+				maxLength = 16
+			case "btrfs":
+				maxLength = 255
+			case "f2fs":
+				maxLength = 512
+			case "hfs", "hfsplus":
+				maxLength = 255
+			case "xfs":
+				maxLength = 12
+			case "none":
+			default:
+				log.Printf("Warning: setting a fs label for %s is unsupported", p.FS)
+		}
+
+		if maxLength > 0 && len(p.FSLabel) > maxLength {
+		        return fmt.Errorf("fs label for %s '%s' is too long", p.Name, p.FSLabel)
 		}
 	}
 
@@ -676,9 +953,23 @@ func (i *ImagePartitionAction) Verify(context *debos.DebosContext) error {
 		if m.part == nil {
 			return fmt.Errorf("Couldn't find partition for %s", m.Mountpoint)
 		}
+
+		if strings.ToLower(m.part.FS) == "none" {
+			return fmt.Errorf("Cannot mount %s: filesystem not present", m.Mountpoint)
+		}
 	}
 
-	size, err := units.FromHumanSize(i.ImageSize)
+	// Calculate the size based on the unit (binary or decimal)
+	// binary units are multiples of 1024 - KiB, MiB, GiB, TiB, PiB
+	// decimal units are multiples of 1000 - KB, MB, GB, TB, PB
+	var getSizeValueFunc func(size string) (int64, error)
+	if regexp.MustCompile(`^[0-9.]+[kmgtp]ib+$`).MatchString(strings.ToLower(i.ImageSize)) {
+		getSizeValueFunc = units.RAMInBytes
+	} else {
+		getSizeValueFunc = units.FromHumanSize
+	}
+
+	size, err := getSizeValueFunc(i.ImageSize)
 	if err != nil {
 		return fmt.Errorf("Failed to parse image size: %s", i.ImageSize)
 	}

@@ -3,7 +3,7 @@ Pack Action
 
 Create tarball with filesystem.
 
-Yaml syntax:
+ # Yaml syntax:
  - action: pack
    file: filename.ext
    compression: gz
@@ -14,7 +14,7 @@ Mandatory properties:
 
 Optional properties:
 
-- compression -- compression type to use. Currently only 'gz', 'bzip2' and 'xz'
+- compression -- compression type to use. Currently only 'gz', 'bzip2', 'xz' and 'zstd'.
 compression types are supported. Use 'none' for uncompressed tarball. The 'gz'
 compression type will be used by default.
 
@@ -26,14 +26,16 @@ import (
 	"log"
 	"path"
 	"strings"
+	"os/exec"
 
 	"gitlab.steamos.cloud/holo/debos"
 )
 
 var tarOpts = map[string]string{
-	"gz":    "z",
-	"bzip2": "j",
-	"xz":    "J",
+	"gz":    "--gzip",
+	"bzip2": "--bzip2",
+	"xz":    "--xz",
+	"zstd":  "--zstd",
 	"none":  "",
 }
 
@@ -67,12 +69,27 @@ func (pf *PackAction) Verify(context *debos.DebosContext) error {
 }
 
 func (pf *PackAction) Run(context *debos.DebosContext) error {
-	pf.LogStart()
+	usePigz := false
+	if pf.Compression == "gz" {
+		if _,err := exec.LookPath("pigz"); err == nil {
+			usePigz = true
+		}
+	}
 	outfile := path.Join(context.Artifactdir, pf.File)
 
-	var tarOpt = "cf" + tarOpts[pf.Compression]
+	command := []string{"tar"}
+	command = append(command, "cf")
+	command = append(command, outfile)
+	command = append(command, "--xattrs")
+	command = append(command, "--xattrs-include=*.*")
+	if usePigz == true {
+		command = append(command, "--use-compress-program=pigz")
+	} else if tarOpts[pf.Compression] != "" {
+		command = append(command, tarOpts[pf.Compression])
+	}
+	command = append(command, "-C", context.Rootdir)
+	command = append(command, ".")
+
 	log.Printf("Compressing to %s\n", outfile)
-	return debos.Command{}.Run("Packing", "tar", tarOpt, outfile,
-		"--xattrs", "--xattrs-include=*.*",
-		"-C", context.Rootdir, ".")
+	return debos.Command{}.Run("Packing", command...)
 }

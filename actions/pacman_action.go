@@ -4,10 +4,10 @@ Pacman Action
 Install packages and their dependencies to the target rootfs with 'pacman'.
 
 Yaml syntax:
- - action: pacman
-   packages:
-     - package1
-     - package2
+	- action: pacman
+	  packages:
+	    - package1
+	    - package2
 
 Mandatory properties:
 
@@ -31,7 +31,7 @@ func (p *PacmanAction) Run(context *debos.DebosContext) error {
 	pacmanOptions = append(pacmanOptions, p.Packages...)
 
 	c := debos.NewChrootCommandForContext(*context)
-	if err := c.Run("Pacman", pacmanOptions...); err != nil {
+	if err := c.Run("pacman", pacmanOptions...); err != nil {
 		return err
 	}
 

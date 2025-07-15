@@ -3,7 +3,7 @@ Overlay Action
 
 Recursive copy of directory or file to target filesystem.
 
-Yaml syntax:
+ # Yaml syntax:
  - action: overlay
    origin: name
    source: directory
@@ -26,6 +26,8 @@ package actions
 
 import (
 	"fmt"
+	"path"
+	"log"
 
 	"gitlab.steamos.cloud/holo/debos"
 )
@@ -51,16 +53,17 @@ func (overlay *OverlayAction) Run(context *debos.DebosContext) error {
 	//Trying to get a filename from exports first
 	if len(overlay.Origin) > 0 {
 		var found bool
-		if origin, found = context.Origins[overlay.Origin]; !found {
+		if origin, found = context.Origin(overlay.Origin); !found {
 			return fmt.Errorf("Origin not found '%s'", overlay.Origin)
 		}
 	}
 
-	sourcedir := debos.CleanPathAt(overlay.Source, origin)
+	sourcedir := path.Join(origin, overlay.Source)
 	destination, err := debos.RestrictedPath(context.Rootdir, overlay.Destination)
 	if err != nil {
 		return err
 	}
 
+	log.Printf("Overlaying %s on %s", sourcedir, destination)
 	return debos.CopyTree(sourcedir, destination)
 }
