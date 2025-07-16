@@ -55,7 +55,7 @@ Supported actions
 
 - debootstrap -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Debootstrap_Action
 
-- mmdebstrap -- https://godoc.org/gitlab.collabora.com/archlinux/debos/actions#hdr-Mmdebstrap_Action
+- mmdebstrap -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Mmdebstrap_Action
 
 - pacman -- https://godoc.org/gitlab.steamos.cloud/holo/debos/actions#hdr-Pacman_Action
 

@@ -44,7 +44,7 @@ package actions
 
 import (
 	"errors"
-	"gitlab.collabora.com/archlinux/fakemachine"
+	"gitlab.steamos.cloud/holo/fakemachine"
 	"path"
 	"strings"
 

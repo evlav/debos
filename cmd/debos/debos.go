@@ -12,7 +12,7 @@ import (
 	"github.com/docker/go-units"
 	"gitlab.steamos.cloud/holo/debos"
 	"gitlab.steamos.cloud/holo/debos/actions"
-	"gitlab.collabora.com/archlinux/fakemachine"
+	"gitlab.steamos.cloud/holo/fakemachine"
 	"github.com/jessevdk/go-flags"
 )
 

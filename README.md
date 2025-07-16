@@ -164,12 +164,12 @@ to fakemachine, there are two known sources of issues:
 ## Fakemachine Backend
 
 debos (unless running debos with the `--disable-fakemachine` argument)
-and spawns a virtual machine using [fakemachine](https://gitlab.collabora.com/archlinux/fakemachine)
+and spawns a virtual machine using [fakemachine](https://gitlab.steamos.cloud/holo/fakemachine)
 and executes the actions defined by the recipe inside the virtual machine.
 This helps ensure recipes are reproducible no matter the host environment.
 
 Fakemachine can use different virtualisation backends to spawn the virtual
-for more information see the documentation under the [fakemachine repository](https://gitlab.collabora.com/archlinux/fakemachine).
+for more information see the documentation under the [fakemachine repository](https://gitlab.steamos.cloud/holo/fakemachine).
 
 By default the backend will automatically be selected based on what is
 supported by the host machine, but this can be overridden using the

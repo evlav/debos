@@ -35,7 +35,7 @@ import (
 	"os"
 	"path/filepath"
 	"gitlab.steamos.cloud/holo/debos"
-	"gitlab.collabora.com/archlinux/fakemachine"
+	"gitlab.steamos.cloud/holo/fakemachine"
 )
 
 type RecipeAction struct {

@@ -183,7 +183,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/docker/go-units"
-	"gitlab.collabora.com/archlinux/fakemachine"
+	"gitlab.steamos.cloud/holo/fakemachine"
 	"github.com/google/uuid"
 	"github.com/freddierice/go-losetup/v2"
 	"log"

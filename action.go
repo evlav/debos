@@ -2,7 +2,7 @@ package debos
 
 import (
 	"bytes"
-	"gitlab.collabora.com/archlinux/fakemachine"
+	"gitlab.steamos.cloud/holo/fakemachine"
 )
 
 type DebosState int
