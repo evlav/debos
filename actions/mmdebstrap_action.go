@@ -57,8 +57,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/go-debos/debos"
-	"github.com/go-debos/fakemachine"
+	"gitlab.steamos.cloud/holo/debos"
+	"gitlab.steamos.cloud/holo/fakemachine"
 )
 
 type MmdebstrapAction struct {
