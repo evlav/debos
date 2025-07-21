@@ -7,7 +7,7 @@ Please keep in mind -- file `/etc/resolv.conf` will be removed after execution.
 Most of the OS scripts used by `debootstrap` copy `resolv.conf` from the host,
 and this may lead to incorrect configuration when becoming part of the created rootfs.
 
-Yaml syntax:
+ # Yaml syntax:
  - action: debootstrap
    mirror: URL
    suite: "name"
@@ -52,12 +52,14 @@ package actions
 import (
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path"
 	"strings"
+	"runtime"
 
 	"gitlab.steamos.cloud/holo/debos"
-	"gitlab.collabora.com/archlinux/fakemachine"
+	"gitlab.steamos.cloud/holo/fakemachine"
 )
 
 type DebootstrapAction struct {
@@ -109,6 +111,10 @@ func (d *DebootstrapAction) listOptionFiles(context *debos.DebosContext) []strin
 }
 
 func (d *DebootstrapAction) Verify(context *debos.DebosContext) error {
+	if len(d.Suite) == 0 {
+		return fmt.Errorf("suite property not specified")
+	}
+
 	files := d.listOptionFiles(context)
 
 	// Check if all needed files exists
@@ -157,8 +163,25 @@ func (d *DebootstrapAction) RunSecondStage(context debos.DebosContext) error {
 	return err
 }
 
+// Guess if suite is something before usr-is-merged was introduced
+func (d *DebootstrapAction) isLikelyOldSuite() bool {
+	switch strings.ToLower(d.Suite) {
+	case "sid", "unstable":
+		return false
+	case "testing":
+		return false
+	case "bookworm":
+		return false
+	case "trixie":
+		return false
+	case "forky":
+		return false
+	default:
+		return true
+	}
+}
+
 func (d *DebootstrapAction) Run(context *debos.DebosContext) error {
-	d.LogStart()
 	cmdline := []string{"debootstrap"}
 
 	if d.MergedUsr {
@@ -190,8 +213,8 @@ func (d *DebootstrapAction) Run(context *debos.DebosContext) error {
 		cmdline = append(cmdline, fmt.Sprintf("--components=%s", s))
 	}
 
-	/* FIXME drop the hardcoded amd64 assumption" */
-	foreign := context.Architecture != "amd64"
+	/* Only works for amd64, arm64 and riscv64 hosts, which should be enough */
+	foreign := context.Architecture != runtime.GOARCH
 
 	if foreign {
 		cmdline = append(cmdline, "--foreign")
@@ -203,10 +226,24 @@ func (d *DebootstrapAction) Run(context *debos.DebosContext) error {
 		cmdline = append(cmdline, fmt.Sprintf("--variant=%s", d.Variant))
 	}
 
+	// workaround for https://github.com/go-debos/debos/issues/361
+	if d.isLikelyOldSuite() {
+		log.Println("excluding usr-is-merged as package is not in suite")
+		cmdline = append(cmdline, "--exclude=usr-is-merged")
+	}
+
 	cmdline = append(cmdline, d.Suite)
 	cmdline = append(cmdline, context.Rootdir)
 	cmdline = append(cmdline, d.Mirror)
 	cmdline = append(cmdline, "/usr/share/debootstrap/scripts/unstable")
+
+	/* Make sure /etc/apt/apt.conf.d exists inside the fakemachine otherwise
+	   debootstrap prints a warning about the path not existing. */
+	if fakemachine.InMachine() {
+		if err := os.MkdirAll(path.Join("/etc/apt/apt.conf.d"), os.ModePerm); err != nil {
+			return err
+		}
+	}
 
 	err := debos.Command{}.Run("Debootstrap", cmdline...)
 

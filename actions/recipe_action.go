@@ -11,7 +11,7 @@ passed in the "architecture" template variable.
 Limitations of combined recipes are equivalent to limitations within a
 single recipe (e.g. there can only be one image partition action).
 
-Yaml syntax:
+ # Yaml syntax:
  - action: recipe
    recipe: path to recipe
    variables:
@@ -31,10 +31,11 @@ package actions
 import (
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"gitlab.steamos.cloud/holo/debos"
-	"gitlab.collabora.com/archlinux/fakemachine"
+	"gitlab.steamos.cloud/holo/fakemachine"
 )
 
 type RecipeAction struct {
@@ -114,9 +115,8 @@ func (recipe *RecipeAction) PreNoMachine(context *debos.DebosContext) error {
 }
 
 func (recipe *RecipeAction) Run(context *debos.DebosContext) error {
-	recipe.LogStart()
-
 	for _, a := range recipe.Actions.Actions {
+		log.Printf("==== %s ====\n", a)
 		if err := a.Run(&recipe.context); err != nil {
 			return err
 		}

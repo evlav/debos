@@ -1,0 +1,22 @@
+---
+{{- $architecture := or .architecture "amd64"}}
+{{- $suite := or .suite "bookworm"}}
+{{- $tool := or .tool "debootstrap" }}
+architecture: {{$architecture}}
+
+actions:
+  - action: {{ $tool }}
+    suite: {{ $suite }}
+    variant: minbase
+    merged-usr: true
+{{- if eq $tool "mmdebstrap" }}
+    dpkg-opts:
+      - path-exclude=/usr/share/man/*
+    apt-opts:
+      - Apt::Install-Recommends "true"
+{{- end }}
+
+  - action: apt
+    description: Install some base packages
+    packages:
+      - procps

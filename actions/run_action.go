@@ -5,7 +5,7 @@ Allows to run any available command or script in the filesystem or
 in build process host environment: specifically inside the fakemachine created
 by Debos.
 
-Yaml syntax:
+ # Yaml syntax:
  - action: run
    chroot: bool
    postprocess: bool
@@ -44,11 +44,15 @@ package actions
 
 import (
 	"errors"
-	"gitlab.collabora.com/archlinux/fakemachine"
+	"gitlab.steamos.cloud/holo/fakemachine"
 	"path"
 	"strings"
 
 	"gitlab.steamos.cloud/holo/debos"
+)
+
+const (
+	maxLabelLength = 40
 )
 
 type RunAction struct {
@@ -90,7 +94,6 @@ func (run *RunAction) PreMachine(context *debos.DebosContext, m *fakemachine.Mac
 }
 
 func (run *RunAction) doRun(context debos.DebosContext) error {
-	run.LogStart()
 	var cmdline []string
 	var label string
 	var cmd debos.Command
@@ -103,7 +106,6 @@ func (run *RunAction) doRun(context debos.DebosContext) error {
 
 	if run.Script != "" {
 		script := strings.SplitN(run.Script, " ", 2)
-		label = script[0]
 		script[0] = debos.CleanPathAt(script[0], context.RecipeDir)
 		if run.Chroot {
 			scriptpath := path.Dir(script[0])
@@ -111,10 +113,26 @@ func (run *RunAction) doRun(context debos.DebosContext) error {
 			script[0] = strings.Replace(script[0], scriptpath, "/tmp/script", 1)
 		}
 		cmdline = []string{strings.Join(script, " ")}
+		label = path.Base(run.Script)
 	} else {
 		cmdline = []string{run.Command}
-		label = strings.TrimSpace(cmdline[0])
-		label = strings.Split(label, " ")[0]
+
+		// Remove leading and trailing spaces and — importantly — newlines
+		// before splitting, so that single-line scripts split into an array
+		// of a single string only.
+		commands := strings.Split(strings.TrimSpace(run.Command), "\n")
+		label = commands[0]
+
+		// Make it clear a long or a multi-line command is being run
+		if len(label) > maxLabelLength {
+			label = label[:maxLabelLength]
+
+			label = strings.TrimSpace(label)
+
+			label += "..."
+		} else if len(commands) > 1 {
+			label += "..."
+		}
 	}
 
 	if run.Label != "" {

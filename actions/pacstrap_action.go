@@ -4,15 +4,14 @@ Pacstrap Action
 Construct the target rootfs with pacstrap tool.
 
 Yaml syntax:
- - action: pacstrap
-   config: <in-tree pacman.conf file>
-   mirror: <in-tree mirrorlist file>
+	- action: pacstrap
+	  config: <in-tree pacman.conf file>
+	  mirror: <in-tree mirrorlist file>
 
 Mandatory properties:
 
- - pacman -- the pacman.conf file which will be used through the process
- - mirror -- the mirrorlist file which will be used through the process
-
+  - config -- the pacman.conf file which will be used through the process
+  - mirror -- the mirrorlist file which will be used through the process
 */
 package actions
 
@@ -23,7 +22,7 @@ import (
 	"path"
 
 	"gitlab.steamos.cloud/holo/debos"
-	"gitlab.collabora.com/archlinux/fakemachine"
+	"gitlab.steamos.cloud/holo/fakemachine"
 )
 
 type PacstrapAction struct {
@@ -35,15 +34,17 @@ type PacstrapAction struct {
 func (d *PacstrapAction) listOptionFiles(context *debos.DebosContext) ([]string, error) {
 	files := []string{}
 
-	if (d.Config == "") {
-		return nil, fmt.Errorf("No config file set, aborting.")
+	if d.Config == "" {
+		return nil, fmt.Errorf("No config file set")
 	}
 	d.Config = debos.CleanPathAt(d.Config, context.RecipeDir)
+	files = append(files, d.Config)
 
-	if (d.Mirror == "") {
-		return nil, fmt.Errorf("No mirror file set, aborting.")
+	if d.Mirror == "" {
+		return nil, fmt.Errorf("No mirror file set")
 	}
 	d.Mirror = debos.CleanPathAt(d.Mirror, context.RecipeDir)
+	files = append(files, d.Mirror)
 
 	return files, nil
 }
@@ -64,6 +65,9 @@ func (d *PacstrapAction) Verify(context *debos.DebosContext) error {
 	return nil
 }
 
+func (d *PacstrapAction) PreNoMachine(context *debos.DebosContext) error {
+	return fmt.Errorf("action requires fakemachine")
+}
 
 func (d *PacstrapAction) PreMachine(context *debos.DebosContext, m *fakemachine.Machine, args *[]string) error {
 	mounts, err := d.listOptionFiles(context)
@@ -71,8 +75,7 @@ func (d *PacstrapAction) PreMachine(context *debos.DebosContext, m *fakemachine.
 		return err
 	}
 
-	// Doesn't do anything really... Only cwd works
-	// /tmp/genuine/path/pacman.conf or even /etc/pacman.conf
+	// Mount configuration files outside of recipes directory
 	for _, mount := range mounts {
 		m.AddVolume(path.Dir(mount))
 	}
@@ -81,10 +84,8 @@ func (d *PacstrapAction) PreMachine(context *debos.DebosContext, m *fakemachine.
 }
 
 func (d *PacstrapAction) Run(context *debos.DebosContext) error {
-	d.LogStart()
-
-	files := map[string]string {
-		"/etc/pacman.conf": d.Config,
+	files := map[string]string{
+		"/etc/pacman.conf":         d.Config,
 		"/etc/pacman.d/mirrorlist": d.Mirror,
 	}
 
@@ -99,30 +100,28 @@ func (d *PacstrapAction) Run(context *debos.DebosContext) error {
 			return err
 		}
 
-		err = ioutil.WriteFile(dest, read, 0644)
-		if err != nil {
+		if err = ioutil.WriteFile(dest, read, 0644); err != nil {
 			return err
 		}
 	}
 
-	// Setup the keychain, within the fakemachine instance.
-	// Ideally we would not be calling it, yet We lack root permissions,
-	// thus cannot access the host one.
+	// Setup the local keychain, within the fakemachine instance, since we
+	// don't have access to the host one.
+	// Even if we did, blindly copying it might not be a good idea.
 	cmdline := []string{"pacman-key", "--init"}
-	if err := (debos.Command{}.Run("Pacman-key", cmdline...)); err != nil {
+	if err := (debos.Command{}.Run("pacman-key", cmdline...)); err != nil {
 		return fmt.Errorf("Couldn't init pacman keyring: %v", err)
 	}
 
-	// XXX: When there's no explicit keyring suite we populate all available
-	// Should be keep this as config toggle, downstream, other?
+	// When there's no explicit keyring suite we populate all available
 	cmdline = []string{"pacman-key", "--populate"}
-	if err := (debos.Command{}.Run("Pacman-key", cmdline...)); err != nil {
+	if err := (debos.Command{}.Run("pacman-key", cmdline...)); err != nil {
 		return fmt.Errorf("Couldn't populate pacman keyring: %v", err)
 	}
 
 	// Run pacstrap
 	cmdline = []string{"pacstrap", context.Rootdir, "base", "holo-base"}
-	if err := (debos.Command{}.Run("Pacstrap", cmdline...)); err != nil {
+	if err := (debos.Command{}.Run("pacstrap", cmdline...)); err != nil {
 		log := path.Join(context.Rootdir, "var/log/pacman.log")
 		_ = debos.Command{}.Run("pacstrap.log", "cat", log)
 		return err
